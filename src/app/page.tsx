@@ -126,13 +126,6 @@ function platformLabel(platform: string, filename: string): string {
 	return PLATFORM_LABEL[platform] ?? platform;
 }
 
-// The Intel Mac build is not published for now: it does not finish building. A
-// disk image for it is never offered, even if an older release recorded one.
-// Take this filter out when there is an Intel build again.
-function isIntelMac(asset: { platform: string; filename: string }): boolean {
-	return asset.platform === "macos" && asset.filename.includes("x86_64");
-}
-
 function formatStat(value: number): string {
 	if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
 	return String(value);
@@ -187,12 +180,14 @@ export default async function Home() {
 
 	// The platform count and the download line follow what the latest release
 	// really has, so macOS is only claimed once a disk image is published.
-	const latestAssets = ((releaseResult.data as LatestRelease | null)?.release_assets ?? []).filter(
-		(a) => !isIntelMac(a),
-	);
+	const latestAssets = (releaseResult.data as LatestRelease | null)?.release_assets ?? [];
 	const platformCount =
 		new Set(latestAssets.map((a) => (a.platform.startsWith("linux") ? "linux" : a.platform))).size || 2;
-	const hasMacDownload = latestAssets.some((a) => a.platform === "macos");
+	// The Apple Silicon image is the one the Mac fallback below stands in for: the Intel
+	// image is built in a run of its own and may be missing from a release on its own.
+	const hasMacDownload = latestAssets.some(
+		(a) => a.platform === "macos" && a.filename.includes("aarch64"),
+	);
 
 	// A count of zero would read as a mistake (no release has been recorded
 	// yet, or the query failed), so those stats are left out until they have a
@@ -210,7 +205,7 @@ export default async function Home() {
 
 	// Direct downloads of the newest Forge Super release. Until one has been
 	// recorded, everything points at the GitHub releases page.
-	const downloads = (latest?.release_assets ?? []).filter((a) => !isIntelMac(a)).map((a) => ({
+	const downloads = (latest?.release_assets ?? []).map((a) => ({
 		icon: (
 			<ForgeIcon
 				src="/icons/Forge_Cockpit.png"
@@ -239,7 +234,9 @@ export default async function Home() {
 				.order("release_date", { ascending: false })
 				.limit(5);
 			for (const release of (older as OlderRelease[] | null) ?? []) {
-				const asset = release.release_assets.find((a) => a.platform === "macos" && !isIntelMac(a));
+				const asset = release.release_assets.find(
+					(a) => a.platform === "macos" && a.filename.includes("aarch64"),
+				);
 				if (asset) {
 					macFallback = { version: release.version, filename: asset.filename, url: asset.download_url };
 					break;
