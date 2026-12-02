@@ -5,7 +5,8 @@ import { createTwinAdminClient } from "@/lib/supabase-admin";
 //
 // The newsletter function's `batch` request emails the whole list, so it only accepts the server's
 // secret (NEWSLETTER_RELEASE_SECRET, the same value as the function's). This route holds it: it
-// checks that the caller is signed in and an admin, then asks the function to send.
+// checks that the caller is signed in and an admin, then asks the function to send. With
+// `test: true` it goes to the caller's own address only.
 
 export async function POST(req: NextRequest) {
 	const token = req.headers.get("authorization")?.replace("Bearer ", "");
@@ -26,15 +27,19 @@ export async function POST(req: NextRequest) {
 		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	}
 
-	let body: { subject?: unknown; content?: unknown };
+	let body: { subject?: unknown; content?: unknown; test?: unknown };
 	try {
 		body = await req.json();
 	} catch {
 		return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
 	}
-	const { subject, content } = body ?? {};
+	const { subject, content, test } = body ?? {};
 	if (typeof subject !== "string" || !subject.trim() || typeof content !== "string" || !content.trim()) {
 		return NextResponse.json({ error: "subject and content required" }, { status: 400 });
+	}
+
+	if (test === true && !caller.email) {
+		return NextResponse.json({ error: "Your account has no email address" }, { status: 400 });
 	}
 
 	const secret = process.env.NEWSLETTER_RELEASE_SECRET;
@@ -51,7 +56,12 @@ export async function POST(req: NextRequest) {
 			"Content-Type": "application/json",
 			"x-newsletter-secret": secret,
 		},
-		body: JSON.stringify({ type: "batch", subject, content }),
+		body: JSON.stringify({
+			type: "batch",
+			subject,
+			content,
+			...(test === true ? { test_to: caller.email } : {}),
+		}),
 	});
 	const data = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
 	if (!res.ok) {

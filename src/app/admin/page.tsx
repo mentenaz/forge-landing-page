@@ -245,7 +245,7 @@ export default function AdminPage() {
 		if (tab === "downloads") loadDownloads();
 	};
 
-	const handleSendNewsletter = async () => {
+	const handleSendNewsletter = async (test: boolean) => {
 		if (!newsletterSubject.trim() || !newsletterContent.trim()) return;
 		setSending(true);
 		setSendResult("");
@@ -260,6 +260,7 @@ export default function AdminPage() {
 				body: JSON.stringify({
 					subject: newsletterSubject,
 					content: newsletterContent,
+					test,
 				}),
 			});
 			const data = await res.json();
@@ -267,8 +268,11 @@ export default function AdminPage() {
 				setSendResult(data.error || "Failed to send newsletter");
 			} else {
 				setSendResult(data.message || "Newsletter sent!");
-				setNewsletterSubject("");
-				setNewsletterContent("");
+				// A test keeps the draft, to send for real afterwards.
+				if (!test) {
+					setNewsletterSubject("");
+					setNewsletterContent("");
+				}
 			}
 		} catch {
 			setSendResult("Failed to send newsletter");
@@ -499,10 +503,18 @@ export default function AdminPage() {
 									</div>
 									<button
 										className={`${styles.btn} ${styles.btnPrimary}`}
-										onClick={handleSendNewsletter}
+										onClick={() => handleSendNewsletter(false)}
 										disabled={sending || !newsletterSubject.trim() || !newsletterContent.trim()}
 									>
 										{sending ? "Sending..." : "Send to All Subscribers"}
+									</button>
+									<button
+										className={`${styles.btn} ${styles.btnSecondary}`}
+										style={{ marginLeft: 8 }}
+										onClick={() => handleSendNewsletter(true)}
+										disabled={sending || !newsletterSubject.trim() || !newsletterContent.trim()}
+									>
+										Send test to me
 									</button>
 								</div>
 							</div>

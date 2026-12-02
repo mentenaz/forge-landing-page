@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 export async function POST(request: Request) {
 	try {
@@ -10,6 +10,8 @@ export async function POST(request: Request) {
 		}
 
 		const normalizedEmail = email.toLowerCase().trim();
+		// The server's key: the table lets the public key add a row, not look one up or change it.
+		const supabase = createAdminClient();
 
 		// Check if already subscribed
 		const { data: existing } = await supabase
@@ -72,11 +74,13 @@ async function triggerThankYouEmail(email: string, name: string | null) {
 	try {
 		const functionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/newsletter-email`;
 
-		await fetch(functionUrl, {
+		const res = await fetch(functionUrl, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
 				Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+				// The function sends email only for the server.
+				"x-newsletter-secret": process.env.NEWSLETTER_RELEASE_SECRET ?? "",
 			},
 			body: JSON.stringify({
 				type: "thank_you",
@@ -84,6 +88,7 @@ async function triggerThankYouEmail(email: string, name: string | null) {
 				name,
 			}),
 		});
+		if (!res.ok) console.error("Thank-you email refused:", res.status);
 	} catch (err) {
 		console.error("Failed to trigger thank-you email:", err);
 	}
