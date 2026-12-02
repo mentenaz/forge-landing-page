@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getUser, getCachedSession } from "@/lib/twin-auth";
 import { supabase } from "@/lib/supabase";
+import { countsByRelease, type ReleaseCounts } from "@/lib/download-counts";
 import { twin } from "@/lib/twin";
 import { Navbar } from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import styles from "./page.module.css";
 
-type Tab = "stats" | "newsletter" | "extensions" | "users";
+type Tab = "stats" | "newsletter" | "extensions" | "users" | "downloads";
 
 interface Subscriber {
 	id: string;
@@ -54,6 +55,10 @@ export default function AdminPage() {
 	const [isAdmin, setIsAdmin] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [activeTab, setActiveTab] = useState<Tab>("stats");
+
+	// Downloads (GitHub's counts, kept in release_download_counts)
+	const [downloads, setDownloads] = useState<ReleaseCounts[]>([]);
+	const [downloadsLoaded, setDownloadsLoaded] = useState(false);
 
 	// Stats
 	const [stats, setStats] = useState<SiteStat[]>([]);
@@ -142,6 +147,15 @@ export default function AdminPage() {
 		setSubscriberCount((c) => Math.max(0, c - 1));
 	};
 
+	const loadDownloads = async () => {
+		const { data } = await supabase
+			.from("release_download_counts")
+			.select("version, filename, download_count, counted_at")
+			.limit(1000);
+		setDownloads(countsByRelease(data));
+		setDownloadsLoaded(true);
+	};
+
 	const loadSubmissions = async () => {
 		const { data } = await supabase
 			.from("extension_submissions")
@@ -228,6 +242,7 @@ export default function AdminPage() {
 		if (tab === "newsletter") loadSubscribers();
 		if (tab === "extensions") loadSubmissions();
 		if (tab === "users") loadProfiles();
+		if (tab === "downloads") loadDownloads();
 	};
 
 	const handleSendNewsletter = async () => {
@@ -341,6 +356,12 @@ export default function AdminPage() {
 						>
 							Users
 						</button>
+						<button
+							className={`${styles.tab} ${activeTab === "downloads" ? styles.tabActive : ""}`}
+							onClick={() => handleTabChange("downloads")}
+						>
+							Downloads
+						</button>
 					</div>
 
 					{/* Stats Tab */}
@@ -365,6 +386,82 @@ export default function AdminPage() {
 								))}
 							</div>
 						</>
+					)}
+
+					{/* Downloads Tab */}
+					{activeTab === "downloads" && (
+						<div className={styles.card}>
+							<div className={styles.cardHeader}>
+								<h2 className={styles.cardTitle}>Downloads by release ({downloads.length})</h2>
+							</div>
+							{downloads.length === 0 ? (
+								<div className={styles.empty}>{downloadsLoaded ? "No counts yet." : "Loading…"}</div>
+							) : (
+								<>
+									<div style={{ overflowX: "auto" }}>
+										<table className={styles.table}>
+											<thead>
+												<tr>
+													<th>Release</th>
+													<th>Windows</th>
+													<th>macOS (Apple Silicon)</th>
+													<th>macOS (Intel)</th>
+													<th>Linux .tar.gz</th>
+													<th>Total</th>
+													<th>Linux .deb *</th>
+													<th>Remote server *</th>
+												</tr>
+											</thead>
+											<tbody>
+												{downloads.map((r) => (
+													<tr key={r.version}>
+														<td>{r.version}</td>
+														<td>{r.windows}</td>
+														<td>{r.macArm}</td>
+														<td>{r.macIntel}</td>
+														<td>{r.linuxTarball}</td>
+														<td>
+															<strong>{r.total}</strong>
+														</td>
+														<td>{r.linuxDeb}</td>
+														<td>{r.remoteServer}</td>
+													</tr>
+												))}
+												<tr>
+													<td>
+														<strong>All releases</strong>
+													</td>
+													<td>{downloads.reduce((sum, r) => sum + r.windows, 0)}</td>
+													<td>{downloads.reduce((sum, r) => sum + r.macArm, 0)}</td>
+													<td>{downloads.reduce((sum, r) => sum + r.macIntel, 0)}</td>
+													<td>{downloads.reduce((sum, r) => sum + r.linuxTarball, 0)}</td>
+													<td>
+														<strong>{downloads.reduce((sum, r) => sum + r.total, 0)}</strong>
+													</td>
+													<td>{downloads.reduce((sum, r) => sum + r.linuxDeb, 0)}</td>
+													<td>{downloads.reduce((sum, r) => sum + r.remoteServer, 0)}</td>
+												</tr>
+											</tbody>
+										</table>
+									</div>
+									<p className={styles.subtitle} style={{ padding: "12px 16px" }}>
+										GitHub&apos;s counts for each file since its release was published. Every request counts,
+										from people and from automation. * The .deb count is mostly our own release builds
+										(they download recent packages to rebuild the apt repository), and the remote server
+										file is not something people download by hand; neither is in the total. Installs
+										through apt come from our own server and are not counted. Last counted:{" "}
+										{downloads
+											.map((r) => r.countedAt)
+											.filter((t): t is string => t !== null)
+											.sort()
+											.at(-1)
+											?.replace("T", " ")
+											.slice(0, 16) ?? "never"}{" "}
+										UTC.
+									</p>
+								</>
+							)}
+						</div>
 					)}
 
 					{/* Newsletter Tab */}
