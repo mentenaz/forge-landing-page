@@ -4,12 +4,12 @@
 // All text is escaped before any markup is added, so the notes cannot bring HTML of their own, and
 // only https links become links.
 
-import { escapeHtml } from "./email.ts";
+import { COLORS, escapeHtml } from "./email.ts";
 
 const CODE_BLOCK =
-  "background: #f4f4f6; border-radius: 6px; padding: 12px; font-size: 13px; white-space: pre-wrap; word-break: break-all;";
-const CODE = "background: #f4f4f6; border-radius: 4px; padding: 1px 4px; font-size: 14px;";
-const QUOTE = "margin: 16px 0; padding: 4px 16px; border-left: 4px solid #ddd; background: #fafafa;";
+  "background: #0d0d0f; border-radius: 6px; padding: 12px; font-size: 13px; white-space: pre-wrap; word-break: break-all;";
+const CODE = "background: #313131; border-radius: 4px; padding: 1px 4px; font-size: 14px;";
+const QUOTE = "margin: 16px 0; padding: 4px 16px; border-left: 4px solid #9333ea; background: #2a2a2a;";
 
 function emphasis(escaped: string): string {
   return escaped
@@ -68,10 +68,10 @@ export function markdownToHtml(markdown: string, depth = 0): string {
       while (at < lines.length && QUOTED.test(lines[at])) quoted.push(lines[at++].replace(/^\s*> ?/, ""));
       out.push(`<blockquote style="${QUOTE}">${markdownToHtml(quoted.join("\n"), depth + 1)}</blockquote>`);
     } else if (HEADING.test(line)) {
-      out.push(`<h3 style="color: #1a1a2e;">${inline(HEADING.exec(line)![1])}</h3>`);
+      out.push(`<h3 style="color: ${COLORS.heading};">${inline(HEADING.exec(line)![1])}</h3>`);
       at++;
     } else if (RULE.test(line)) {
-      out.push('<hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />');
+      out.push('<hr style="border: none; border-top: 1px solid #3a3a3a; margin: 24px 0;" />');
       at++;
     } else if (ITEM.test(line)) {
       const ordered = !ITEM.exec(line)![1];

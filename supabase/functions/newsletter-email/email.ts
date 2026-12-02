@@ -32,27 +32,81 @@ export function hasNewsletterSecret(req: Request): boolean {
   return !!secret && sameSecret(req.headers.get("x-newsletter-secret") ?? "", secret);
 }
 
+// The website's colours (src/app/globals.css). Email programs ignore stylesheets and variables to
+// varying degrees, so they are written into each element, and the layout is plain tables.
+export const COLORS = {
+  page: "#0a0a0f",
+  card: "#1e1e1e",
+  cardAlt: "#2a2a2a",
+  border: "#3a3a3a",
+  accent: "#9333ea",
+  link: "#c084fc",
+  text: "#c8c8c8",
+  muted: "#9a9a9a",
+  heading: "#ffffff",
+};
+const HEADING_FONT = "Oxanium, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const BODY_FONT = "Outfit, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+/** A button that also works where only table cells can be coloured. `primary` is the filled one. */
+export function button(label: string, url: string, primary: boolean): string {
+  const fill = primary ? COLORS.accent : COLORS.card;
+  const edge = primary ? COLORS.accent : COLORS.border;
+  const color = primary ? "#ffffff" : COLORS.text;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display: inline-block; margin: 0 8px 12px 0;"><tr>
+    <td bgcolor="${fill}" style="border: 1px solid ${edge}; border-radius: 8px;">
+      <a href="${url}" style="display: inline-block; padding: 12px 24px; font-family: ${BODY_FONT}; font-size: 15px; font-weight: 600; color: ${color}; text-decoration: none;">${escapeHtml(label)}</a>
+    </td></tr></table>`;
+}
+
+function layout(heading: string, name: string, bodyHtml: string, unsubscribe: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<style>
+  a { color: ${COLORS.link}; }
+  img { max-width: 100%; }
+</style>
+</head>
+<body style="margin: 0; padding: 0; background: ${COLORS.page};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.page}">
+  <tr><td align="center" style="padding: 32px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px;">
+      <tr><td align="center" style="padding: 0 0 20px;">
+        <a href="${SITE_URL}"><img src="${SITE_URL}/email-logo.png" width="140" height="135" alt="Mentenaz Forge" style="display: block; border: 0; color: ${COLORS.heading}; font-family: ${HEADING_FONT}; font-size: 20px;"></a>
+      </td></tr>
+      <tr><td bgcolor="${COLORS.accent}" height="4" style="height: 4px; line-height: 4px; font-size: 4px; border-radius: 10px 10px 0 0;">&nbsp;</td></tr>
+      <tr><td bgcolor="${COLORS.card}" style="border: 1px solid ${COLORS.border}; border-top: 0; border-radius: 0 0 10px 10px; padding: 28px 28px 20px; font-family: ${BODY_FONT}; font-size: 16px; line-height: 1.6; color: ${COLORS.text};">
+        <h1 style="margin: 0 0 20px; font-family: ${HEADING_FONT}; font-size: 24px; line-height: 1.3; color: ${COLORS.heading};">${escapeHtml(heading)}</h1>
+        <p>Hi ${escapeHtml(name || "there")},</p>
+        ${bodyHtml}
+      </td></tr>
+      <tr><td align="center" style="padding: 20px 16px 0; font-family: ${BODY_FONT}; font-size: 12px; line-height: 1.7; color: ${COLORS.muted};">
+        You get this because you subscribed to the Mentenaz Forge newsletter.<br>
+        <a href="${SITE_URL}" style="color: ${COLORS.link};">forge.mentenaz-server.com</a> &middot;
+        <a href="${unsubscribe}" style="color: ${COLORS.link};">Unsubscribe</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+}
+
 /**
  * One email to one subscriber: a greeting, the given body (HTML the caller has made safe) and the
  * subscriber's own unsubscribe link, also as the one-click headers mail programs use.
  */
 export function newsletterMail(sub: Subscriber, subject: string, heading: string, bodyHtml: string): Mail {
   const unsubscribe = `${SITE_URL}/api/newsletter/unsubscribe?token=${sub.unsubscribe_token}`;
-  const html = `
-    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 2rem; color: #555; font-size: 16px;">
-      <h1 style="color: #1a1a2e;">${escapeHtml(heading)}</h1>
-      <p>Hi ${escapeHtml(sub.name || "there")},</p>
-      ${bodyHtml}
-      <hr style="border: none; border-top: 1px solid #eee; margin: 2rem 0;" />
-      <p style="color: #999; font-size: 12px;">
-        You get this because you subscribed to the Mentenaz Forge newsletter.
-        <a href="${unsubscribe}">Unsubscribe</a>
-      </p>
-    </div>`;
   return {
     to: sub.email,
     subject,
-    html,
+    html: layout(heading, sub.name ?? "", bodyHtml, unsubscribe),
     headers: {
       "List-Unsubscribe": `<${unsubscribe}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

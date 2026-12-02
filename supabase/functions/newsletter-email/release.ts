@@ -4,7 +4,7 @@
 // With dry_run it sends nothing and returns what would be sent. With test_to it sends one email to
 // that address only, and does not count as the release having been sent.
 
-import { isEmailAddress, newsletterMail, Result, sendMails, Subscriber, testRecipient } from "./email.ts";
+import { button, COLORS, isEmailAddress, newsletterMail, Result, sendMails, Subscriber, testRecipient } from "./email.ts";
 import { markdownToHtml } from "./markdown.ts";
 
 const SITE_URL = Deno.env.get("SITE_URL") || "https://forge.mentenaz-server.com";
@@ -44,9 +44,11 @@ function releaseMail(sub: Subscriber, version: string, title: string, notes: str
   const changes = whatChanged(notes).slice(0, MAX_NOTES);
   const body = `
       <p>A new release of Mentenaz Forge Super is out.</p>
-      ${changes ? `<h3 style="color: #1a1a2e;">What changed</h3>${markdownToHtml(changes)}` : ""}
-      <p><a href="${RELEASES_URL}/${version}">Read the full release notes</a></p>
-      <p><a href="${SITE_URL}/#download">Download it from the website</a></p>`;
+      ${changes ? `<h3 style="color: ${COLORS.heading};">What changed</h3>${markdownToHtml(changes)}` : ""}
+      <div style="margin: 24px 0 0;">
+        ${button("Download", `${SITE_URL}/#download`, true)}
+        ${button("Full release notes", `${RELEASES_URL}/${version}`, false)}
+      </div>`;
   return newsletterMail(sub, subject, title, body);
 }
 
