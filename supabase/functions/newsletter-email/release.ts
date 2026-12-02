@@ -73,6 +73,12 @@ function releaseEmail(sub: Subscriber, title: string, notes: string) {
   };
 }
 
+/** Whether the request carries the server's secret; false when none is configured. */
+export function hasNewsletterSecret(req: Request): boolean {
+  const secret = Deno.env.get("NEWSLETTER_RELEASE_SECRET");
+  return !!secret && sameSecret(req.headers.get("x-newsletter-secret") ?? "", secret);
+}
+
 function sameSecret(given: string, expected: string): boolean {
   if (given.length !== expected.length) return false;
   let difference = 0;

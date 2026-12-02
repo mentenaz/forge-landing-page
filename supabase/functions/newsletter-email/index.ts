@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { handleRelease } from "./release.ts";
+import { handleRelease, hasNewsletterSecret } from "./release.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL = Deno.env.get("NEWSLETTER_FROM_EMAIL") || "Mentenaz Forge <newsletter@mentenaz-server.com>";
@@ -85,6 +85,15 @@ serve(async (req) => {
     }
 
     if (type === "batch") {
+      // It emails the whole list, so the project's public key is not enough: only the site's
+      // server, which checks that the sender is an admin, has the secret.
+      if (!hasNewsletterSecret(req)) {
+        return new Response(JSON.stringify({ error: "unauthorized" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // Fetch all active subscribers
       const { data: subscribers, error: fetchError } = await supabase
         .from("newsletter_subscribers")

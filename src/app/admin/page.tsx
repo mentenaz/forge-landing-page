@@ -251,23 +251,25 @@ export default function AdminPage() {
 		setSendResult("");
 
 		try {
-			const functionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/newsletter-email`;
-			const res = await fetch(functionUrl, {
+			const res = await fetch("/api/admin/send-newsletter", {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+					Authorization: `Bearer ${getCachedSession()?.access_token ?? ""}`,
 				},
 				body: JSON.stringify({
-					type: "batch",
 					subject: newsletterSubject,
 					content: newsletterContent,
 				}),
 			});
 			const data = await res.json();
-			setSendResult(data.message || "Newsletter sent!");
-			setNewsletterSubject("");
-			setNewsletterContent("");
+			if (!res.ok) {
+				setSendResult(data.error || "Failed to send newsletter");
+			} else {
+				setSendResult(data.message || "Newsletter sent!");
+				setNewsletterSubject("");
+				setNewsletterContent("");
+			}
 		} catch {
 			setSendResult("Failed to send newsletter");
 		}
