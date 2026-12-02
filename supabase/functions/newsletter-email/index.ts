@@ -122,9 +122,18 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
-    if (body.type === "release") return reply(await handleRelease(body, supabase, RESEND_API_KEY, FROM_EMAIL));
     if (body.type === "thank_you") return reply(await handleThankYou(body.email, supabase));
-    if (body.type === "batch") return reply(await handleBatch(body, supabase));
+
+    // A test is a request type of its own, never a flag on a real send: a version of this function
+    // that does not know the type refuses it, where it would ignore a flag and mail the whole list.
+    const isTest = body.type === "batch_test" || body.type === "release_test";
+    if (isTest !== (body.test_to !== undefined)) {
+      return reply({ status: 400, body: { error: "test_to belongs to batch_test and release_test, and they need it" } });
+    }
+    if (body.type === "release" || body.type === "release_test") {
+      return reply(await handleRelease(body, supabase, RESEND_API_KEY, FROM_EMAIL));
+    }
+    if (body.type === "batch" || body.type === "batch_test") return reply(await handleBatch(body, supabase));
     return reply({ status: 400, body: { error: "Invalid type" } });
   } catch (err) {
     console.error("Newsletter email error:", err);

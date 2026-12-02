@@ -57,13 +57,20 @@ export async function POST(req: NextRequest) {
 			"x-newsletter-secret": secret,
 		},
 		body: JSON.stringify({
-			type: "batch",
+			// Its own type, so a function without test support refuses it instead of mailing everyone.
+			type: test === true ? "batch_test" : "batch",
 			subject,
 			content,
 			...(test === true ? { test_to: caller.email } : {}),
 		}),
 	});
 	const data = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+	if (!res.ok && test === true && data?.error === "Invalid type") {
+		return NextResponse.json(
+			{ error: "Nothing was sent: the newsletter function is out of date and needs deploying." },
+			{ status: 502 },
+		);
+	}
 	if (!res.ok) {
 		return NextResponse.json({ error: data?.error ?? "Failed to send newsletter" }, { status: 502 });
 	}
