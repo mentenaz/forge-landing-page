@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { handleRelease } from "./release.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL = Deno.env.get("NEWSLETTER_FROM_EMAIL") || "Mentenaz Forge <newsletter@mentenaz-server.com>";
@@ -15,12 +16,21 @@ serve(async (req) => {
   }
 
   try {
-    const { type, email, name, subject, content } = await req.json();
+    const body = await req.json();
+    const { type, email, name, subject, content } = body;
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
+
+    if (type === "release") {
+      const result = await handleRelease(req, body, supabase, RESEND_API_KEY, FROM_EMAIL);
+      return new Response(JSON.stringify(result.body), {
+        status: result.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (type === "thank_you") {
       const html = `

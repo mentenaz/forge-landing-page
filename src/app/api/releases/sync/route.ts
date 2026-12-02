@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { announceRelease } from "@/lib/release-newsletter";
 
 // POST /api/releases/sync — called by the Forge Super build_installers
 // workflow once a dev-vN release is published. It records the release and its
@@ -93,6 +94,14 @@ export async function POST(req: NextRequest) {
 		console.error("[release-sync] failed to clear latest flag:", clearError);
 	}
 
+	// Whether this is the first sync of this tag: only then is it announced to subscribers.
+	const { data: existing, error: existingError } = await admin
+		.from("releases")
+		.select("id")
+		.eq("version", body.tag)
+		.maybeSingle();
+	const isNewRelease = !existing && !existingError;
+
 	const { data: release, error: releaseError } = await admin
 		.from("releases")
 		.upsert(
@@ -148,6 +157,14 @@ export async function POST(req: NextRequest) {
 		await admin
 			.from("site_stats")
 			.upsert({ key: "total_releases", value: count }, { onConflict: "key" });
+	}
+
+	if (isNewRelease) {
+		await announceRelease({
+			version: body.tag,
+			name: body.name || `Mentenaz Forge Super ${body.tag}`,
+			notes: body.body,
+		});
 	}
 
 	return NextResponse.json({ ok: true, version: body.tag, assets: rows.length });
