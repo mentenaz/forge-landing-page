@@ -4,42 +4,19 @@
 // With dry_run it sends nothing and returns what would be sent. With test_to it sends one email to
 // that address only, and does not count as the release having been sent.
 
-import { escapeHtml, isEmailAddress, newsletterMail, Result, sendMails, Subscriber, testRecipient } from "./email.ts";
+import { isEmailAddress, newsletterMail, Result, sendMails, Subscriber, testRecipient } from "./email.ts";
+import { markdownToHtml } from "./markdown.ts";
 
 const SITE_URL = Deno.env.get("SITE_URL") || "https://forge.mentenaz-server.com";
-const MAX_NOTES = 6000;
+// Far above a normal release's notes; only a guard against an enormous one.
+const MAX_NOTES = 20000;
 
 type ReleaseRequest = { version?: unknown; name?: unknown; notes?: unknown; dry_run?: unknown; test_to?: unknown };
-
-// The notes are the release's Markdown. Everything is escaped; only headings and list items get
-// a little shape, so nothing in the notes can add markup of its own.
-function notesToHtml(notes: string): string {
-  const parts: string[] = [];
-  let items: string[] = [];
-  const closeList = () => {
-    if (items.length) parts.push(`<ul>${items.join("")}</ul>`);
-    items = [];
-  };
-  for (const raw of notes.slice(0, MAX_NOTES).split(/\r?\n/)) {
-    const line = raw.trim();
-    const item = /^[-*] (.*)$/.exec(line);
-    if (item) {
-      items.push(`<li>${escapeHtml(item[1])}</li>`);
-      continue;
-    }
-    closeList();
-    if (!line) continue;
-    const heading = /^#{1,6} (.*)$/.exec(line);
-    parts.push(heading ? `<h3>${escapeHtml(heading[1])}</h3>` : `<p>${escapeHtml(line)}</p>`);
-  }
-  closeList();
-  return parts.join("");
-}
 
 function releaseMail(sub: Subscriber, title: string, notes: string, subject = title) {
   const body = `
       <p>A new release of Mentenaz Forge Super is out.</p>
-      ${notesToHtml(notes)}
+      ${markdownToHtml(notes.slice(0, MAX_NOTES))}
       <p><a href="${SITE_URL}/#download">Download it from the website</a></p>`;
   return newsletterMail(sub, subject, title, body);
 }
