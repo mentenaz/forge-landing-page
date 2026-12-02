@@ -45,17 +45,20 @@ export const COLORS = {
   muted: "#9a9a9a",
   heading: "#ffffff",
 };
+// Some mail apps' dark mode (Outlook on a phone, for one) rewrites background colours, turning
+// near-black into grey. They leave background images alone, so each fill is given both ways.
+const fill = (color: string) => `background-color: ${color}; background-image: linear-gradient(${color}, ${color});`;
+
 const HEADING_FONT = "Oxanium, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const BODY_FONT = "Outfit, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 /** A button that also works where only table cells can be coloured. `primary` is the filled one. */
 export function button(label: string, url: string, primary: boolean): string {
-  const fill = primary ? COLORS.accent : COLORS.card;
-  const edge = primary ? COLORS.accent : COLORS.border;
+  const background = primary ? COLORS.accent : COLORS.cardAlt;
   const color = primary ? "#ffffff" : COLORS.text;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display: inline-block; margin: 0 8px 12px 0;"><tr>
-    <td bgcolor="${fill}" style="border: 1px solid ${edge}; border-radius: 8px;">
-      <a href="${url}" style="display: inline-block; padding: 12px 24px; font-family: ${BODY_FONT}; font-size: 15px; font-weight: 600; color: ${color}; text-decoration: none;">${escapeHtml(label)}</a>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display: inline-block; border-collapse: separate; margin: 0 8px 12px 0;"><tr>
+    <td bgcolor="${background}" style="${fill(background)} border-radius: 8px;">
+      <a href="${url}" style="display: inline-block; padding: 12px 24px; border-radius: 8px; font-family: ${BODY_FONT}; font-size: 15px; font-weight: 600; color: ${color}; text-decoration: none;">${escapeHtml(label)}</a>
     </td></tr></table>`;
 }
 
@@ -70,18 +73,24 @@ function layout(heading: string, name: string, bodyHtml: string, unsubscribe: st
 <style>
   a { color: ${COLORS.link}; }
   img { max-width: 100%; }
+  @media only screen and (max-width: 480px) {
+    .outer { padding: 16px 6px !important; }
+    .card { padding: 20px 16px 12px !important; }
+    .title { font-size: 20px !important; }
+    .card ul, .card ol { padding-left: 20px !important; }
+  }
 </style>
 </head>
-<body style="margin: 0; padding: 0; background: ${COLORS.page};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.page}">
-  <tr><td align="center" style="padding: 32px 12px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px;">
+<body style="margin: 0; padding: 0; ${fill(COLORS.page)}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.page}" style="${fill(COLORS.page)}">
+  <tr><td class="outer" align="center" style="padding: 32px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; border-collapse: separate;">
       <tr><td align="center" style="padding: 0 0 20px;">
         <a href="${SITE_URL}"><img src="${SITE_URL}/email-logo.png" width="140" height="135" alt="Mentenaz Forge" style="display: block; border: 0; color: ${COLORS.heading}; font-family: ${HEADING_FONT}; font-size: 20px;"></a>
       </td></tr>
-      <tr><td bgcolor="${COLORS.accent}" height="4" style="height: 4px; line-height: 4px; font-size: 4px; border-radius: 10px 10px 0 0;">&nbsp;</td></tr>
-      <tr><td bgcolor="${COLORS.card}" style="border: 1px solid ${COLORS.border}; border-top: 0; border-radius: 0 0 10px 10px; padding: 28px 28px 20px; font-family: ${BODY_FONT}; font-size: 16px; line-height: 1.6; color: ${COLORS.text};">
-        <h1 style="margin: 0 0 20px; font-family: ${HEADING_FONT}; font-size: 24px; line-height: 1.3; color: ${COLORS.heading};">${escapeHtml(heading)}</h1>
+      <tr><td bgcolor="${COLORS.accent}" height="4" style="${fill(COLORS.accent)} height: 4px; line-height: 4px; font-size: 4px; border-radius: 10px 10px 0 0;">&nbsp;</td></tr>
+      <tr><td class="card" bgcolor="${COLORS.card}" style="${fill(COLORS.card)} border-radius: 0 0 10px 10px; padding: 28px 28px 20px; font-family: ${BODY_FONT}; font-size: 16px; line-height: 1.6; color: ${COLORS.text};">
+        <h1 class="title" style="margin: 0 0 20px; font-family: ${HEADING_FONT}; font-size: 24px; line-height: 1.3; color: ${COLORS.heading};">${escapeHtml(heading)}</h1>
         <p>Hi ${escapeHtml(name || "there")},</p>
         ${bodyHtml}
       </td></tr>
