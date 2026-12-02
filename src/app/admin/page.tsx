@@ -9,6 +9,7 @@ import { countsByRelease, type ReleaseCounts } from "@/lib/download-counts";
 import { twin } from "@/lib/twin";
 import { Navbar } from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { ReleaseEmails } from "@/components/ReleaseEmails";
 import styles from "./page.module.css";
 
 type Tab = "stats" | "newsletter" | "extensions" | "users" | "downloads";
@@ -473,6 +474,8 @@ export default function AdminPage() {
 					{/* Newsletter Tab */}
 					{activeTab === "newsletter" && (
 						<>
+							<ReleaseEmails />
+
 							<div className={styles.card}>
 								<div className={styles.cardHeader}>
 									<h2 className={styles.cardTitle}>Send Newsletter</h2>
