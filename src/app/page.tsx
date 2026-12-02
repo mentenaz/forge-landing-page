@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import HeroMedia from "@/components/HeroMedia";
 import { heroChips, heroChipsNote, heroEngines } from "@/config/hero";
 import { supabase } from "@/lib/supabase";
+import { publicCountsByPlatform } from "@/lib/download-counts";
 import type { InstallMethod, LatestRelease } from "@/types/database";
 import styles from "./page.module.css";
 
@@ -202,6 +203,22 @@ export default async function Home() {
 
 	const latest = (releaseResult.data as LatestRelease | null) ?? null;
 	const methods = (methodsResult.data as InstallMethod[]) ?? [];
+
+	// GitHub's download counts for the newest release, by platform (see lib/download-counts.ts). Empty,
+	// so nothing is shown, until there are enough to be worth showing. The table may not exist yet or
+	// the query may fail; either reads as no counts.
+	let downloadCounts: ReturnType<typeof publicCountsByPlatform> = [];
+	if (latest) {
+		try {
+			const { data } = await supabase
+				.from("release_download_counts")
+				.select("filename, download_count")
+				.eq("version", latest.version);
+			downloadCounts = publicCountsByPlatform(data);
+		} catch {
+			downloadCounts = [];
+		}
+	}
 
 	// Direct downloads of the newest Forge Super release. Until one has been
 	// recorded, everything points at the GitHub releases page.
@@ -408,6 +425,11 @@ export default async function Home() {
 									/>
 								))}
 							</div>
+						)}
+						{downloadCounts.length > 0 && latest && (
+							<p className={styles.methodNote}>
+								Downloads of {latest.version}: {downloadCounts.map((c) => `${c.label} ${c.count}`).join(" · ")}
+							</p>
 						)}
 						{!hasMacDownload && (
 							<p className={styles.methodNote}>

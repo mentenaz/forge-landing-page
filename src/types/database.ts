@@ -64,3 +64,11 @@ export interface LatestRelease {
 	release_date: string;
 	release_assets: Pick<ReleaseAsset, "platform" | "filename" | "download_url">[];
 }
+
+/** GitHub's download count for one file of one release (see the release_download_counts migration). */
+export type ReleaseDownloadCount = {
+	version: string;
+	filename: string;
+	download_count: number;
+	counted_at: string;
+};
