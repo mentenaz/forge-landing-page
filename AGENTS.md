@@ -155,6 +155,26 @@ The most complex page. Key behaviors:
 - The `out/` directory and `.htaccess` at repo root are artifacts from an earlier cPanel deployment attempt. The `.htaccess` is still tracked in git but unused in production.
 - `tsconfig.json` excludes `supabase/` — Edge Functions use Deno, not Node
 
+## Release pipeline
+
+Forge Super ships from `mentenaz/mentenaz.Forge.Super`; the Tauri app's
+`legacy-release.yml` here only feeds `/legacy`. A `dev-v*` tag starts three workflows in the
+app repo: `build_installers` (Windows/Linux and the GitHub Release), `build_macos` (aarch64
+`.dmg`) and `build_macos_intel` (x86_64 `.dmg`). Each then `POST`s the release to
+`/api/releases/sync`; `release_download_counts.yml` posts daily to `/api/releases/counts`.
+
+- Keep the Mac builds separate from `build_installers`: Apple runners are scarce, a Mac
+  build takes 1.5–5 hours, and a Mac failure must not touch the release.
+- `build_installers` concurrency is per tag, so a second tag cannot cancel the first
+  release mid-build. Re-pushing the same tag still replaces that tag's earlier run.
+- `build_installers` rejects a malformed tag before any runner starts, and both
+  `/api/releases/sync` and `/api/releases/counts` accept only `dev-v<digits>`.
+- The homepage lists the Intel `.dmg` as "macOS (Intel)"; it is not hidden.
+- Known but deferred: `/api/releases/sync` clears `is_latest` and replaces a release's
+  assets before writing, so a failed write can blank the homepage's downloads, and two Mac
+  syncs can interleave. Narrow, no known failures. If it ever happens, merge assets by
+  `(release_id, filename)` with a unique index; do not merge the Mac workflows.
+
 ## Gotchas
 
 | Area | Rule |
