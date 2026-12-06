@@ -5,16 +5,14 @@ interface DownloadButtonProps {
 	icon: ReactNode;
 	platform: string;
 	filename: string;
-	href?: string;
+	href: string;
 }
 
 export default function DownloadButton({ icon, platform, filename, href }: DownloadButtonProps) {
-	const downloadUrl = href ?? `https://github.com/mentenaz/forge-landing-page/releases/latest/download/${filename}`;
-
 	return (
 		<a
 			className={styles.card}
-			href={downloadUrl}
+			href={href}
 			download
 		>
 			<span className={styles.icon}>{icon}</span>

@@ -1,11 +1,17 @@
 # ═══════════════════════════════════════════════════════════
-# Mentenaz Forge — Release Builder
+# Mentenaz Forge (legacy, Tauri) — Release Builder
 # Lives in: mentenaz/forge-landing-page (public)
-# Job: Build all platforms + publish release
+# Job: Build all platforms of the previous Tauri app + publish release
+# Source: mentenaz/forge (private), checked out with FORGE_RELEASE_TOKEN
 # Cost: ZERO — public repo = unlimited minutes
+#
+# This is NOT the Forge Super pipeline. Forge Super is built and released by
+# build_installers.yml in mentenaz/mentenaz.Forge.Super, then recorded on the
+# site by /api/releases/sync. The previous app is kept so it can still be seen
+# and tried; it is not being updated.
 # ═══════════════════════════════════════════════════════════
 
-name: Build and Release Forge
+name: Build and Release Forge (legacy)
 
 on:
   repository_dispatch:
@@ -191,13 +197,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.info.outputs.TAG }}
-          name: Mentenaz Forge v${{ steps.info.outputs.VERSION }}
+          name: Mentenaz Forge (legacy) v${{ steps.info.outputs.VERSION }}
           draft: false
           prerelease: false
           body: |
-            ## Mentenaz Forge v${{ steps.info.outputs.VERSION }}
+            ## Mentenaz Forge (legacy) v${{ steps.info.outputs.VERSION }}
 
-            The developer cockpit that connects everything.
+            The previous, Tauri-based Forge. This is not Forge Super — it is kept
+            so it can still be seen and tried, and is no longer updated.
 
             ### What's included
             - Multi-language LSP (TypeScript, C#, Razor, Rust, Deno, Python)
@@ -229,7 +236,7 @@ jobs:
             The Initializer panel detects missing tools and guides you through setup.
 
             ---
-            [Documentation](https://forge.mentenaz-server.com) · [Report an issue](https://github.com/mentenaz/forge-landing-page/issues)
+            [About this build](https://forge.mentenaz-server.com/legacy) · [Report an issue](https://github.com/mentenaz/forge-landing-page/issues)
           files: |
             artifacts/windows/*.exe
             artifacts/linux/**/*.deb

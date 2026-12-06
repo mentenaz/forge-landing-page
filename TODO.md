@@ -1,42 +1,47 @@
 # Forge Landing Page — TODO
 
-## Resolved
+## Open
 
-- [x] Hosting: Vercel for site, Afrihost for installer files (manual upload)
-- [x] Downloads page: queries Afrihost URLs directly — no Supabase `releases` table needed
-- [x] GitHub Releases workflow: dropped — avoids API quota burn, installers uploaded manually
+- [ ] Winget: follow up on the submission ([PR 468737](https://github.com/microsoft/winget-pkgs/pull/468737)) and, once accepted, add the submission step to the app repo's release workflow.
+- [ ] Verify the README's download filenames against a real release.
+- [ ] Decide whether "Free and open source" on `/forge-ai` is still true; drop or reword it if not.
+- [ ] Remove the remaining `console.log` calls in `signup/topics`, `signup/interview` and `api/github-webhook`.
 
-## Architecture
+## Legacy (Tauri Forge)
 
-Installers are built locally on your machine via `npm run tauri build`, then manually
-uploaded to Afrihost via file manager / SFTP. The `/downloads` page on Vercel links
-directly to Afrihost-hosted files. No CI builds installers.
+The previous, Tauri-based Forge is kept as it was, so it can still be seen and tried. It is
+not being updated.
 
-## 1. `/downloads` page
+- Source: the private `mentenaz/forge` repository.
+- Build: `.github/workflows/legacy-release.yml` in this public repository checks that
+  source out with `FORGE_RELEASE_TOKEN` and builds it here, so the build uses this
+  repository's Actions minutes.
+- Publish: the installers go to this repository's GitHub Releases. `/legacy` links to
+  them, and `/api/github-webhook` records the release in the `releases` table with
+  `product = 'forge-legacy'`.
+- Forge Super is separate: it is built and released from
+  `mentenaz/mentenaz.Forge.Super` by `build_installers.yml`, then recorded on the site by
+  `/api/releases/sync`.
 
-- [ ] Define URL convention for Afrihost-hosted installers, e.g.:
-  ```
-  https://yourdomain.co.za/releases/v0.1.0/Mentenaz%20Forge_0.1.0_x64-setup.exe
-  https://yourdomain.co.za/releases/v0.1.0/mentenaz-forge_0.1.0_amd64.deb
-  ```
-- [ ] Create the page — read download links from a config constant or Supabase table
-- [ ] Platform selector (Windows / Linux), download button points to Afrihost URL
-- [ ] Show version, file size, changelog snippet
+## Deferred
 
-## 2. `/admin` page (Supabase-auth gated)
+### Nightly builds
 
-- [ ] Gate route on AI Twin Supabase Auth session (`twin-auth.ts`)
-- [ ] Wizard step 1: paste the Afrihost download URL
-- [ ] Wizard step 2: `HEAD` request to verify it resolves (200) + read `Content-Length` / `Content-Type`
-- [ ] Wizard step 3: metadata form — version, platform, changelog
-- [ ] Store links in a simple `download_links` table (or just verify manually and hardcode in config)
-- [ ] Optional: if links live in Supabase, `/downloads` reads from table instead of hardcoded config
+Not being built yet. The app already carries a `nightly` channel — product name,
+icon, AUMID, data directory and a `+nightly.<build>.<sha>` version — but nothing
+produces or publishes it.
 
-## 3. Landing page fixes (still pending)
+Revisit when there are regular testers and a noticeably larger audience. Until
+then, the local `.\script\run-isolated.ps1 -Channel nightly` build and the manual
+`build_windows_dev` workflow artifact cover testing without adding a scheduled
+channel nobody downloads.
 
-- [ ] Repo references: `mentenaz-forge` → `forge-landing-page` or correct GitHub URL — download links + Issues link currently 404
-- [ ] Installer filenames — actual NSIS output is `Mentenaz Forge_0.1.0_x64-setup.exe` (**space**, not `Mentenaz.Forge`) — confirm real filenames before publishing
-- [ ] RAM stat — currently `28MB`; confirm real idle vs under-load numbers
-- [ ] "Free and open source" copy — not true while `mentenaz/forge` is private; either drop "open source" or make the repo public
-- [ ] Extensions stat (`6`) — source unclear, verify against real data or remove
-- [ ] Remove `console.log` debug lines from `/ai/chat` page before production deploy
+When it is revisited, keep this shape:
+
+- A scheduled `nightly-*` tag (daily or weekly), published as a GitHub
+  **pre-release** — never `--latest`, so the stable download stays stable.
+- No apt `stable`/`edge` publish, no winget submission, no release newsletter.
+- Its own `/nightly` page (or a clearly separated section) warning that it may
+  break and keeps separate settings and data.
+- The same `FORGE_RELEASE_SYNC_SECRET`; the site needs a `channel` on `releases`
+  first, or a nightly would replace the stable "latest" on the homepage.

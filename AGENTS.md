@@ -1,8 +1,8 @@
 # AGENTS.md — Mentenaz Forge Landing Page
 
-Marketing site + auth gateway for Mentenaz Forge. Next.js 16 / React 19 / TypeScript, deployed on **Vercel**. Separate from the Tauri desktop app (`../forge/`).
+Marketing site + auth gateway for Mentenaz Forge. Next.js 16 / React 19 / TypeScript, deployed on **Vercel**. The site covers two apps: **Forge Super** (the Zed/GPUI app, built and released from `mentenaz/mentenaz.Forge.Super`) and the previous Tauri Forge at `/legacy` (its private source `mentenaz/forge` is built by `legacy-release.yml` in this repo).
 
-**Branch note:** Source code lives on `master`. The `main` branch currently holds only this file and README.
+**Branch note:** `main` is the deploy branch and holds the site. `master` is stale (last commit July 2026) — don't build on it.
 
 ## Commands
 
@@ -29,11 +29,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGci...
 NEXT_PUBLIC_TWIN_URL=https://fqcmblxweslqhspgnluw.supabase.co
 NEXT_PUBLIC_TWIN_ANON_KEY=sb_publishable_QQa-b2S...
 
-# GitHub webhook (server-side only)
-GITHUB_WEBHOOK_SECRET=880cecf114416842376881e124ea1f8601e51842910af643f42e9b847ce2137e
+# GitHub webhook (server-side only; set in Vercel, never commit)
+GITHUB_WEBHOOK_SECRET=<set in Vercel>
 ```
 
 Local: `.env.local` (gitignored). Vercel: set in dashboard → Settings → Environment Variables.
+
+`GITHUB_WEBHOOK_SECRET` was committed in plain text here in public history. Rotate it
+and update Vercel; do not paste the new value into this file.
 
 ## Two Supabase Projects
 
@@ -66,26 +69,36 @@ Needs `SUPABASE_SERVICE_KEY` (in `.env.local`). The page picks it up within abou
 
 | Route | Type | Description |
 |---|---|---|
-| `/` | Static | Landing page — hero, features grid, roadmap, footer |
-| `/forge-ai` | Static | AI Twin feature page |
-| `/ai` | Static | AI overview with 3 modes |
+| `/` | Server | Landing page — hero, features, stats, downloads, roadmap, footer |
+| `/forge-ai` | Server | AI Twin feature page |
+| `/ai` | Server | AI overview with 3 modes |
 | `/ai/chat` | Client | **Main chat interface** — guest (5 free via HuggingFace) + authenticated (full AI Twin) |
-| `/ai/docs` | Static | AI documentation |
+| `/ai/docs` | Server | AI documentation |
 | `/login` | Client | Email/password login via AI Twin Supabase |
 | `/signup` | Client | Registration → interview → topics flow |
 | `/signup/interview` | Client | 5-chapter AI interview, streaming responses |
 | `/signup/topics` | Client | Topic selection grid, upserts to `topic` table |
-| `/dashboard` | Static | Authenticated landing |
-| `/extensions` | Static | Extension marketplace |
-| `/extensions/detail` | Client | Extension detail — reads `?id=` from search params |
-| `/extensions/submit` | Static | Extension submission form |
+| `/dashboard` | Client | Authenticated landing |
+| `/extensions` | Server | Extension marketplace |
+| `/extensions/[id]` | Server | Extension detail by path |
+| `/extensions/detail` | Server | Extension detail by `?id=` query param |
+| `/extensions/submit` | Server | Extension submission form |
 | `/admin` | Client | Admin panel (auth-gated via AI Twin session) |
 | `/profile` | Client | User profile page |
-| `/newsletter` | Static | Newsletter page |
-| `/api/newsletter` | API | Newsletter API route |
-| `/app/shortcuts` | Static | Keyboard shortcuts reference |
-| `/app/welcome` | Static | Welcome / onboarding |
-| `/app/whats-new` | Static | Changelog |
+| `/newsletter` | Client | Newsletter page |
+| `/docs` | Server | Docs hub |
+| `/docs/[slug]` | Server | A docs page, Markdown from `src/content/docs` |
+| `/docs/releases` | Server | Release notes, newest first (GitHub API, revalidate 600) |
+| `/docs/tutorials` | Server | Tutorials hub, grouped by feature |
+| `/docs/tutorials/[feature]` | Server | Tutorials for one feature |
+| `/legacy` | Server | The previous Tauri Forge, its features and downloads |
+| `/story` | Server | How Forge became Forge Super |
+| `/app/shortcuts` | Client | Keyboard shortcuts reference |
+| `/app/welcome` | Client | Welcome / onboarding |
+| `/app/whats-new` | Client | Changelog |
+
+API routes live under `src/app/api`: `releases/sync`, `releases/counts`,
+`github-webhook`, `registry/*`, `newsletter`, `newsletter/unsubscribe` and `admin/*`.
 
 Note: `/app/` has a shared `layout.tsx` wrapping all sub-routes.
 
@@ -104,7 +117,7 @@ Session managed by `twin-auth.ts`: caches tokens in localStorage, auto-refreshes
 Deployed to **Forge** project (`daquiwsaqffoxtqijwzo`):
 - `guest-chat` — Forge knowledge base in system prompt, HuggingFace fallback, topic-aware responses
 - `ai-chat` — Proxies to AI Twin project, forwards user Bearer token
-- `github-webhook` — Processes GitHub release events → `github_releases` table
+- `github-webhook` — Processes GitHub release events → `releases` + `release_assets` (product `forge-legacy`). The live endpoint is the Next route `src/app/api/github-webhook/route.ts`; the function here is the same logic.
 - `newsletter-email` — Newsletter email sending (not in `config.toml` — may need manual deploy)
 
 Deployed to **AI Twin** project (in `../forge/supabase/functions/`):
@@ -135,11 +148,11 @@ The most complex page. Key behaviors:
 
 ## Deployment
 
-**Vercel** — auto-deploys on push to `main` (or `master` depending on config).
+**Vercel** — auto-deploys on push to `main`.
 
 - Build: `npm run build` (default)
 - Output: `.next` (default — NOT `out/`)
-- The `out/` directory and `.htaccess` at repo root are artifacts from an earlier cPanel deployment attempt. The `.htaccess` is still tracked in git on `master` but unused in production.
+- The `out/` directory and `.htaccess` at repo root are artifacts from an earlier cPanel deployment attempt. The `.htaccess` is still tracked in git but unused in production.
 - `tsconfig.json` excludes `supabase/` — Edge Functions use Deno, not Node
 
 ## Gotchas
@@ -149,7 +162,7 @@ The most complex page. Key behaviors:
 | Two Supabase projects | `supabase.ts` = Forge, `twin.ts` = AI Twin — never mix |
 | Auth is on AI Twin | `twin-auth.ts` manages sessions against `fqcmblxweslqhspgnluw` |
 | `useSearchParams` | Must be wrapped in `<Suspense>` or build warns/errors |
-| Extensions detail | Uses `?id=` query param (not dynamic `[id]` route) |
+| Extensions detail | `/extensions/[id]` by path; `/extensions/detail?id=` is the older query form |
 | Guest chat | Forge project Edge Function → HuggingFace fallback → Forge knowledge |
 | Auth chat | Forwards Bearer token to AI Twin project Edge Functions |
 | SSE buffering | `sseBufferRef` + `{stream: true}` TextDecoder — don't remove |
@@ -157,11 +170,12 @@ The most complex page. Key behaviors:
 | Markdown | `react-markdown` + `remark-gfm` on assistant messages only |
 | `supabase/` excluded from TS | `tsconfig.json` excludes `supabase/` — Edge Functions use Deno |
 | Empty `src/app/auth/` | Dead directory, no route. Delete if encountered |
-| `supabase/.temp/` tracked | CLI temp files are in git on `master` — add to `.gitignore` if cleaning up |
+| `supabase/.temp/` tracked | CLI temp files are in git — add to `.gitignore` if cleaning up |
 | Edge Function drift | Deployed functions can silently diverge from local — diff before debugging |
 
 ## Reference docs
 
-- `../forge/AGENTS.md` — Desktop app architecture (Tauri v2)
+- `../forge/AGENTS.md` — the previous Tauri desktop app (`/legacy` only)
+- `E:\zed_Source\AGENTS.md` — Forge Super, the Zed/GPUI app this site ships
 - `DESIGN_SYSTEM.md` — Visual tokens and component patterns
 - `FEATURES.md` — Feature inventory
