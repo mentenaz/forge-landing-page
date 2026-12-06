@@ -7,7 +7,7 @@ The first time you start a release build, Forge Super asks whether it may check 
 - **Skip This Version** hides the notice for that release. The next release is announced again.
 - **Help > Check for Updates** checks right away, and always tells you the result.
 - To turn the automatic check off, set `"auto_update": false` in your settings.
-- After you update, the first start shows "Updated to Forge Super dev-vN" with a link to what changed.
+- After you update, the first start shows the new version, for example "Updated to Forge Super 1.33.0.72", with a link to what changed.
 
 Builds that did not come from a numbered release (for example one you compiled yourself) have no version to compare, so they never check.
 
