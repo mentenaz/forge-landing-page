@@ -52,6 +52,17 @@ function releaseMail(sub: Subscriber, version: string, title: string, notes: str
   return newsletterMail(sub, subject, title, body);
 }
 
+/**
+ * The release's git tag: `dev-vN` for an edge build, `v1.33.0.73` for a stable one. A stable
+ * version without its `v`, as the app shows it, means the same release. `null` for anything else.
+ */
+export function releaseTag(version: unknown): string | null {
+  if (typeof version !== "string") return null;
+  if (/^dev-v\d{1,6}$/.test(version)) return version;
+  const stable = /^v?(\d{1,4}\.\d{1,4}\.\d{1,4}\.\d{1,6})$/.exec(version);
+  return stable ? `v${stable[1]}` : null;
+}
+
 /** The caller has already checked the secret. */
 export async function handleRelease(
   body: ReleaseRequest,
@@ -60,8 +71,10 @@ export async function handleRelease(
   resendKey: string | undefined,
   from: string,
 ): Promise<Result> {
-  const { version, name, notes, dry_run, test_to } = body;
-  if (typeof version !== "string" || !/^dev-v\d{1,6}$/.test(version)) {
+  const { name, notes, dry_run, test_to } = body;
+  // The tag from here on: it names the release's page and records that it has been sent.
+  const version = releaseTag(body.version);
+  if (!version) {
     return { status: 400, body: { error: "invalid version" } };
   }
   const title = typeof name === "string" && name.trim()

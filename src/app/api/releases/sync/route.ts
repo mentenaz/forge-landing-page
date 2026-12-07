@@ -192,8 +192,8 @@ export async function POST(req: NextRequest) {
 	// every tag. The check is per version, so a repeat sync stays quiet.
 	if (isNewRelease && channel === "stable") {
 		await announceRelease({
-			// People see the four-part version, not the `v` tag (as in the app).
-			version: body.tag.replace(/^v/, ""),
+			// The tag: the email links to the release's page by it. People see the name.
+			version: body.tag,
 			name: body.name || `Mentenaz Forge Super ${body.tag}`,
 			notes: body.body,
 		});
