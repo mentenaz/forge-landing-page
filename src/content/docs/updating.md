@@ -11,6 +11,10 @@ The first time you start a release build, Forge Super asks whether it may check 
 
 Builds that did not come from a numbered release (for example one you compiled yourself) have no version to compare, so they never check.
 
+## Stable and edge
+
+Forge Super has two tracks. **Stable** is what the update notice follows: a tested build that has been promoted, and the one on the [latest release](https://github.com/mentenaz/mentenaz.Forge.Super/releases/latest) and in winget. **Edge** is every build made from a new tag, listed on the [Releases](/docs/releases) page. Edge gets changes first and can be rough; stable is a build that has already had some use. The apt repository uses the same split, described under Linux below.
+
 ## Windows
 
 Download the installer from the [latest release](https://github.com/mentenaz/mentenaz.Forge.Super/releases/latest) and run it over your existing install. Your settings and data are kept.
@@ -21,7 +25,7 @@ Download the installer from the [latest release](https://github.com/mentenaz/men
 sudo apt-get update && sudo apt-get upgrade
 ```
 
-Every release has a higher package version than the one before it, so apt offers it as a normal upgrade. A new release reaches the stable channel after it has been tried, which can be a day or so after it is announced; the [edge channel](/docs/install) gets it straight away.
+Every release has a higher package version than the one before it, so apt offers it as a normal upgrade. A new build reaches the [edge channel](/docs/install) straight away; it reaches the stable channel after it has had some use, which is when the update notice announces it.
 
 The repository keeps the last few versions, so if an update does not suit you, you can go back to an earlier one:
 

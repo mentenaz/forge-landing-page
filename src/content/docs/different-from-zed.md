@@ -119,7 +119,7 @@ Forge Super does not read Zed's own settings or data folders, and never changes 
 
 ## Releases and platforms
 
-Releases are numbered `dev-vN` and published on GitHub. Windows has an installer, and Debian-based Linux has an apt repository with a stable and an edge channel. There is no macOS build at the moment. See [Install](/docs/install).
+Every build is tagged `dev-vN` on GitHub as an edge build. A tested build is then promoted to a stable release tagged `v<major>.<minor>.<patch>.<N>`, the four-part version shown on the installer and in winget; the [latest release](https://github.com/mentenaz/mentenaz.Forge.Super/releases/latest) is the newest stable one. Windows has an installer, Debian-based Linux has an apt repository with a stable and an edge channel, and macOS has Apple silicon and Intel disk images. See [Install](/docs/install).
 
 Forge Super follows Zed's releases: upstream changes are merged in from time to time, and the release notes say when that happened. Fixes to Zed itself, such as editor bugs, normally come through those merges.
 

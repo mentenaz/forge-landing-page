@@ -3,10 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { announceRelease } from "@/lib/release-newsletter";
 
-// POST /api/releases/sync — called by the Forge Super build_installers
-// workflow once a dev-vN release is published. It records the release and its
-// downloadable files so the homepage can list them. It stores nothing itself:
-// the files stay on the GitHub Release and only their URLs are kept here.
+// POST /api/releases/sync — called by the Forge Super workflows after a release
+// is published. It records the release and its downloadable files so the
+// homepage can list them. It stores nothing itself: the files stay on the
+// GitHub Release and only their URLs are kept here.
+//
+// Two tag shapes are recorded:
+//   - `dev-vN` — an edge build, published for every tag. Not featured once a
+//     stable release exists.
+//   - `v<version>` — a stable release, promoted from a tested edge build. This
+//     is the one the homepage lists and the in-app update check follows.
 //
 // Auth: a shared secret (FORGE_RELEASE_SYNC_SECRET), not a GitHub webhook
 // signature, because this is our own workflow calling our own endpoint. Set
@@ -28,6 +34,10 @@ type SyncBody = {
 };
 
 type Platform = "windows" | "linux-deb" | "linux-tarball" | "macos";
+type Channel = "stable" | "edge";
+
+// Edge builds are `dev-vN`; stable releases are `v<major>.<minor>.<patch>.<build>`.
+const TAG = /^(?:dev-v\d+|v\d+\.\d+\.\d+\.\d+)$/;
 
 function detectPlatform(filename: string): Platform | null {
 	const lower = filename.toLowerCase();
@@ -43,7 +53,7 @@ function isValidBody(value: unknown): value is SyncBody {
 	const v = value as Record<string, unknown>;
 	return (
 		typeof v.tag === "string" &&
-		/^dev-v\d+$/.test(v.tag) &&
+		TAG.test(v.tag) &&
 		Array.isArray(v.assets) &&
 		v.assets.every((a) => {
 			const asset = a as Record<string, unknown>;
@@ -83,18 +93,36 @@ export async function POST(req: NextRequest) {
 	}
 
 	const admin = createAdminClient();
+	const channel: Channel = body.tag.startsWith("v") ? "stable" : "edge";
 
-	// Only Forge Super's own "latest" flag moves; legacy releases keep theirs.
-	const { error: clearError } = await admin
+	// Until the first stable release is recorded, edge builds still take the
+	// flag, so the homepage never loses its downloads during the changeover.
+	// After that, only a stable release moves it.
+	const { count: stableCount, error: stableCountError } = await admin
 		.from("releases")
-		.update({ is_latest: false })
+		.select("id", { count: "exact", head: true })
 		.eq("product", "forge-super")
-		.eq("is_latest", true);
-	if (clearError) {
-		console.error("[release-sync] failed to clear latest flag:", clearError);
+		.eq("channel", "stable");
+	if (stableCountError) {
+		console.error("[release-sync] failed to count stable releases:", stableCountError);
+	}
+	const takesLatest = channel === "stable" || (stableCount ?? 0) === 0;
+
+	// Only the row that takes the flag clears the others, so an edge sync after
+	// a stable exists can never move it. Only Forge Super's own flag moves;
+	// legacy releases keep theirs.
+	if (takesLatest) {
+		const { error: clearError } = await admin
+			.from("releases")
+			.update({ is_latest: false })
+			.eq("product", "forge-super")
+			.eq("is_latest", true);
+		if (clearError) {
+			console.error("[release-sync] failed to clear latest flag:", clearError);
+		}
 	}
 
-	// Whether this is the first sync of this tag: only then is it announced to subscribers.
+	// Whether this is the first sync of this tag: only then is it announced.
 	const { data: existing, error: existingError } = await admin
 		.from("releases")
 		.select("id")
@@ -110,7 +138,8 @@ export async function POST(req: NextRequest) {
 				version: body.tag,
 				name: body.name || `Mentenaz Forge Super ${body.tag}`,
 				description: body.body || null,
-				is_latest: true,
+				is_latest: takesLatest,
+				channel,
 				release_date: body.published_at || new Date().toISOString(),
 			},
 			{ onConflict: "version" },
@@ -159,13 +188,16 @@ export async function POST(req: NextRequest) {
 			.upsert({ key: "total_releases", value: count }, { onConflict: "key" });
 	}
 
-	if (isNewRelease) {
+	// Only a stable release is announced; edge builds would mail subscribers on
+	// every tag. The check is per version, so a repeat sync stays quiet.
+	if (isNewRelease && channel === "stable") {
 		await announceRelease({
-			version: body.tag,
+			// People see the four-part version, not the `v` tag (as in the app).
+			version: body.tag.replace(/^v/, ""),
 			name: body.name || `Mentenaz Forge Super ${body.tag}`,
 			notes: body.body,
 		});
 	}
 
-	return NextResponse.json({ ok: true, version: body.tag, assets: rows.length });
+	return NextResponse.json({ ok: true, version: body.tag, channel, assets: rows.length });
 }

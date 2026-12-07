@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DocMarkdown from "@/components/DocMarkdown";
+import { isReleaseTag, releaseLabel } from "@/lib/release-version";
 import styles from "../page.module.css";
 
 export const metadata: Metadata = {
@@ -44,8 +45,9 @@ async function loadReleases(): Promise<GitHubRelease[] | null> {
 		);
 		if (!response.ok) return null;
 		const releases = (await response.json()) as GitHubRelease[];
-		// Manual test builds are published as a "dev-build" pre-release.
-		return releases.filter((release) => !release.draft && !release.prerelease);
+		// Edge builds are pre-releases too, but they are what testers install,
+		// so they are listed and labelled. Manual "dev-build" runs are left out.
+		return releases.filter((release) => !release.draft && isReleaseTag(release.tag_name));
 	} catch {
 		return null;
 	}
@@ -73,8 +75,8 @@ export default async function ReleasesPage() {
 				</Link>
 				<h1 className={styles.heading}>Releases</h1>
 				<p className={styles.lede}>
-					Every release of Mentenaz Forge Super, newest first. To install or update, see{" "}
-					<Link href="/docs/install">Install</Link> and{" "}
+					Stable releases and the edge builds they come from, newest first. To
+					install or update, see <Link href="/docs/install">Install</Link> and{" "}
 					<Link href="/docs/updating">Updating</Link>.
 				</p>
 
@@ -86,25 +88,35 @@ export default async function ReleasesPage() {
 				)}
 				{releases?.length === 0 && <p className={styles.empty}>No releases yet.</p>}
 
-				{releases?.map((release) => (
-					<article key={release.id} className={styles.release}>
-						<div className={styles.releaseHead}>
-							<a href={release.html_url} className={styles.releaseTitle}>
-								{release.name || release.tag_name}
-							</a>
-							<span className={styles.releaseDate}>
-								{release.tag_name} &middot; {formatDate(release.published_at)}
-							</span>
-						</div>
-						<div className={styles.prose}>
-							{release.body?.trim() ? (
-								<DocMarkdown>{release.body}</DocMarkdown>
-							) : (
-								<p className={styles.empty}>No notes for this release.</p>
-							)}
-						</div>
-					</article>
-				))}
+				{releases?.map((release) => {
+					// The channel comes from the tag shape, not the pre-release
+					// flag: before the first stable release, edge builds are
+					// published as normal releases so installed copies can
+					// reach the build that reads both tag shapes.
+					const stable = release.tag_name.startsWith("v");
+					return (
+						<article key={release.id} className={styles.release}>
+							<div className={styles.releaseHead}>
+								<a href={release.html_url} className={styles.releaseTitle}>
+									{stable && release.name
+										? release.name
+										: `Mentenaz Forge Super ${releaseLabel(release.tag_name)}`}
+								</a>
+								<span className={styles.releaseDate}>
+									{stable ? "Stable" : "Edge build"} &middot;{" "}
+									{releaseLabel(release.tag_name)} &middot; {formatDate(release.published_at)}
+								</span>
+							</div>
+							<div className={styles.prose}>
+								{release.body?.trim() ? (
+									<DocMarkdown>{release.body}</DocMarkdown>
+								) : (
+									<p className={styles.empty}>No notes for this release.</p>
+								)}
+							</div>
+						</article>
+					);
+				})}
 			</main>
 			<Footer />
 		</div>

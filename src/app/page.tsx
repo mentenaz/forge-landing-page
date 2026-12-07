@@ -8,6 +8,7 @@ import HeroMedia from "@/components/HeroMedia";
 import { heroChips, heroChipsNote, heroEngines } from "@/config/hero";
 import { supabase } from "@/lib/supabase";
 import { publicCountsByPlatform } from "@/lib/download-counts";
+import { releaseLabel } from "@/lib/release-version";
 import type { InstallMethod, LatestRelease } from "@/types/database";
 import styles from "./page.module.css";
 
@@ -268,7 +269,7 @@ export default async function Home() {
 			icon: (
 				<ForgeIcon src="/icons/Forge_Cockpit.png" alt="macOS (Apple Silicon)" width={48} height={48} />
 			),
-			platform: `macOS (Apple Silicon), from ${macFallback.version}`,
+			platform: `macOS (Apple Silicon), from ${releaseLabel(macFallback.version)}`,
 			filename: macFallback.filename,
 			url: macFallback.url,
 		});
@@ -428,7 +429,7 @@ export default async function Home() {
 						)}
 						{downloadCounts.length > 0 && latest && (
 							<p className={styles.methodNote}>
-								Downloads of {latest.version}: {downloadCounts.map((c) => `${c.label} ${c.count}`).join(" · ")}
+								Downloads of {releaseLabel(latest.version)}: {downloadCounts.map((c) => `${c.label} ${c.count}`).join(" · ")}
 							</p>
 						)}
 						{!hasMacDownload && (
@@ -465,7 +466,7 @@ export default async function Home() {
 						)}
 						<p className={styles.versionNote}>
 							{latest
-								? `${latest.version} · Released ${new Date(latest.release_date).toLocaleDateString("en-GB", { year: "numeric", month: "long", timeZone: "UTC" })}`
+								? `${releaseLabel(latest.version)} · Released ${new Date(latest.release_date).toLocaleDateString("en-GB", { year: "numeric", month: "long", timeZone: "UTC" })}`
 								: "See the releases page for the latest version."}
 							{" · "}
 							<Link href="/docs/releases">Release notes</Link>

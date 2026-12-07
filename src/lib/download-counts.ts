@@ -56,8 +56,10 @@ export type ReleaseCounts = {
 type ReleaseCountRow = CountRow & { version: string; counted_at?: string };
 
 function tagNumber(version: string): number {
-	const match = /^dev-v([0-9]+)$/.exec(version);
-	return match ? Number(match[1]) : 0;
+	const edge = /^dev-v([0-9]+)$/.exec(version);
+	if (edge) return Number(edge[1]);
+	const stable = /^v[0-9]+\.[0-9]+\.[0-9]+\.([0-9]+)$/.exec(version);
+	return stable ? Number(stable[1]) : 0;
 }
 
 /** Every release's counts, newest release first. */

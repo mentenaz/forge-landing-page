@@ -163,12 +163,23 @@ app repo: `build_installers` (Windows/Linux and the GitHub Release), `build_maco
 `.dmg`) and `build_macos_intel` (x86_64 `.dmg`). Each then `POST`s the release to
 `/api/releases/sync`; `release_download_counts.yml` posts daily to `/api/releases/counts`.
 
+A `dev-vN` tag is an **edge** build. `promote_release.yml` copies a tested one to a normal
+release tagged `v<major>.<minor>.<patch>.<N>`, which is the **stable** release, marked latest.
+The app reads `/releases/latest`, so installed copies only follow stable. Edge builds are
+published as pre-releases once a stable release exists, and as normal releases before that,
+so the first build with the dual-tag parser can still reach installed copies.
+
 - Keep the Mac builds separate from `build_installers`: Apple runners are scarce, a Mac
   build takes 1.5–5 hours, and a Mac failure must not touch the release.
 - `build_installers` concurrency is per tag, so a second tag cannot cancel the first
   release mid-build. Re-pushing the same tag still replaces that tag's earlier run.
-- `build_installers` rejects a malformed tag before any runner starts, and both
-  `/api/releases/sync` and `/api/releases/counts` accept only `dev-v<digits>`.
+- `build_installers` rejects a malformed tag before any runner starts. `/api/releases/sync`,
+  `/api/releases/counts` and `src/lib/release-version.ts` accept both tag shapes,
+  `dev-v<digits>` and `v<digits>.<digits>.<digits>.<digits>`.
+- `releases.channel` (`stable` / `edge`) comes from migration
+  `20261206090000_releases_channel.sql`. Apply it **before** deploying the channel-aware sync
+  route, or the insert fails. Only stable rows take `is_latest`; a unique index per product
+  enforces it. The newsletter is announced for a new stable release only.
 - The homepage lists the Intel `.dmg` as "macOS (Intel)"; it is not hidden.
 - Known but deferred: `/api/releases/sync` clears `is_latest` and replaces a release's
   assets before writing, so a failed write can blank the homepage's downloads, and two Mac

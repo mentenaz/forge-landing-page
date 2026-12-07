@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase-admin";
 
 // POST /api/releases/counts — called on a schedule by the Forge Super
 // release_download_counts workflow. It records GitHub's download count for each file of each
-// dev-vN release (see supabase/migrations/20261202090000_release_download_counts.sql). It is
+// release — edge `dev-vN` and stable `v<version>` alike (see
+// supabase/migrations/20261202090000_release_download_counts.sql). It is
 // separate from /api/releases/sync on purpose: that one replaces a release's file rows, which
 // would reset a count kept with them.
 //
@@ -19,7 +20,7 @@ type CountEntry = {
 const MAX_BODY_BYTES = 200_000;
 const MAX_ENTRIES = 1000;
 const CHUNK = 500;
-const TAG = /^dev-v[0-9]{1,6}$/;
+const TAG = /^(?:dev-v[0-9]{1,6}|v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)$/;
 const FILENAME = /^[A-Za-z0-9._+-]{1,160}$/;
 const MAX_COUNT = 1_000_000_000;
 

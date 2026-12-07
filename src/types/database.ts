@@ -17,6 +17,8 @@ export interface Extension {
 export interface Release {
 	id: string;
 	product: "forge-super" | "forge-legacy";
+	/** `edge` for every dev-vN build, `stable` for a promoted v<version> release. */
+	channel: "stable" | "edge";
 	version: string;
 	name: string;
 	description: string | null;

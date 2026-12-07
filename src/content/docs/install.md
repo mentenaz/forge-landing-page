@@ -14,7 +14,7 @@ Once it is accepted, this will work:
 winget install Mentenaz.Forge.Super
 ```
 
-The submission is for release `dev-v47`, so the first version winget offers will be that one, and newer releases reach winget in later submissions. The installer from the [latest release](https://github.com/mentenaz/mentenaz.Forge.Super/releases/latest) is always the newest.
+The submission is for version 1.28.0.47, so the first version winget offers will be that one, and newer releases reach winget in later submissions. The installer from the [latest release](https://github.com/mentenaz/mentenaz.Forge.Super/releases/latest) is always the newest stable build.
 
 ## Linux
 
