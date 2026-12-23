@@ -81,7 +81,7 @@ export const docFeatures: DocFeature[] = [
 	{
 		slug: "helm",
 		title: "Helm",
-		description: "Sign in to GitHub, read repositories without cloning, and handle everyday GitHub chores in the editor.",
+		description: "Sign in to GitHub, review pull requests, follow workflow runs and read repositories without leaving the editor.",
 		icon: { src: "/icons/GitOps_NBG.png", alt: "Helm", width: 40, height: 40 },
 	},
 	{
@@ -248,10 +248,10 @@ export const docPages: DocPage[] = [
 	{
 		slug: "helm-panel",
 		title: "Sign in to GitHub and explore a repository",
-		description: "Sign in with Helm, find a repository, work on a pull request, read its code without cloning, clone it, and use more than one account.",
+		description: "Sign in with Helm, review and merge pull requests, see why a workflow run failed, keep up with your inbox, and clone.",
 		kind: "tutorial",
 		features: ["helm"],
-		minutes: 15,
+		minutes: 25,
 	},
 	{
 		slug: "scaffold-panel",

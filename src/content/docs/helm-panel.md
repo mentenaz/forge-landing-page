@@ -1,6 +1,6 @@
-Helm is the GitHub client built into Forge Super. It lets you find a repository, read its code and history, check an Actions run, clone it, work on its pull requests, and handle everyday chores such as accepting an invitation, without opening a browser. This tutorial signs you in, finds a repository, works on a pull request, reads the code without cloning, and then clones it.
+Helm is the GitHub client built into Forge Super. It lets you find a repository, read its code and history, review and merge its pull requests, see why a workflow run failed, keep up with your inbox and clone, without opening a browser. This tutorial signs you in, finds a repository, works on a pull request, reviews its changes, looks at a workflow run, reads the code without cloning, and then clones it.
 
-It takes about fifteen minutes. You need a GitHub account, and `git` installed if you want to clone.
+It takes about twenty-five minutes. You need a GitHub account, and `git` installed if you want to clone.
 
 ## 1. Open the panel
 
@@ -35,7 +35,8 @@ After signing in you see your name and a menu:
 | --- | --- |
 | **View Profile** | Opens your profile, with the items below |
 | **Organizations** | The organisations you belong to. It is shown only if you belong to any |
-| **Repositories** | Your repositories |
+| **Inbox** | What is waiting on you: see [step 9](#9-keep-up-with-your-inbox) |
+| **Repositories** | Your repositories, and the ones shared with you |
 | **Search GitHub** | Search every public repository on GitHub |
 | **Create Repository** | Make a new repository |
 | **Logout** | Sign out |
@@ -54,7 +55,7 @@ A back arrow at the top takes you to the screen you were on before.
 
 ## 4. Find a repository
 
-Click **Repositories**. Type in the box that says **Search repositories…** to filter your list. Lists show ten rows at a time, with **Back** and **Next** and a "Page 2 of 7" line when there is more than one page.
+Click **Repositories**. **My repositories** lists your own, and **Shared with me** lists those you were added to as a collaborator, with their owners. Type in the box that says **Search repositories…** to filter your list. Lists show ten rows at a time, with **Back** and **Next** and a "Page 2 of 7" line when there is more than one page.
 
 To look beyond your own repositories, use **Search GitHub** and type in **Search GitHub repositories…**. Click a result to open it.
 
@@ -79,17 +80,18 @@ Click a repository to open it. Its page lists what it holds:
 | **Traffic** | Views, clones, referrers and popular paths |
 | **Security** | Dependabot and secret-scanning alerts |
 
-Click a run under **Actions** and it opens as its own tab, with the run's jobs drawn as a graph, so you can see which step failed without leaving the editor. Lists such as branches, commits and tags are read-only: they show information and do nothing when you click a row.
+Runs under **Actions** open in their own tab: see [step 8](#8-watch-workflow-runs). Lists such as branches, commits and tags are read-only: they show information and do nothing when you click a row.
 
 [//]: # (TODO screenshot helm-panel-2-repository.png: A repository page with its sections.)
 
 ## 6. Work on a pull request
 
-Click **Pull requests** on a repository's page. The list has an **Open**, **Closed** and **All** switch, and **New pull request** creates one. Click a pull request to open it. You see:
+Click **Pull requests** on a repository's page. The list has **All**, **Open** and **Closed** tabs, and **New pull request** creates one. Click a pull request to open it. You see:
 
 - a badge (Open, Closed or Merged, and Draft if it is one), its number, who opened it, and `branch → base`;
 - under the buttons, a line that says whether it can be merged;
-- the checks that ran on its latest commit;
+- its labels, assignees and requested reviewers;
+- the checks that ran on its latest commit, the reviews and the commits;
 - the description and the comments, with a box to write a comment.
 
 [//]: # (TODO screenshot helm-panel-4-pull-request.png: A pull request open in Helm with the merge line, the checks and the comment box.)
@@ -114,11 +116,74 @@ A merge cannot be undone from here. Helm sends the commit you were looking at, s
 
 **Staying current.** While a pull request or an issue is open, Helm checks it for news every 30 seconds, or every 15 while its checks are still running, so a reply or a finished check appears by itself. If that check fails it says nothing and keeps what is on screen. **Refresh** does the same at once. Neither touches what you are typing.
 
-**What is not here.** Marking a draft ready for review, reviews and approvals, and the changed files and diff are not in Helm yet. The **Open in Browser** button takes you to GitHub for those.
+**Draft and ready.** A draft offers **Ready for review**, and an open pull request offers **Convert to draft**.
 
-These actions need the `repo` permission. If GitHub refuses one because the sign-in lacks it, the authorize prompt described under "If something goes wrong" appears.
+**Keeping the branch up.** When the branch is behind its base, **Update branch** brings it up to date on GitHub.
 
-## 7. Read the code without cloning
+**Checks that failed.** **Re-run failed** runs the failed Actions checks again.
+
+**Working on it here.** With a clone of the repository open, **Check out** switches it to the pull request's branch. A fork's pull request becomes a local branch named `pr-` and its number. Helm never resets or forces anything, and it asks first if you have uncommitted changes or the branch comes from a fork.
+
+**Reviewers, labels and assignees.** **Request review** asks someone for a review, and **Withdraw** takes the request back. **Edit** next to labels and assignees changes them, on issues too.
+
+**Writing comments.** A comment box has **Write** and **Preview**. Type `:` for emojis and `/` for Markdown blocks. **Quote reply** starts a reply with the comment you are answering, you can react to comments, and you can edit or delete your own. Screenshots and videos can only be added on github.com.
+
+## 7. Review the changes
+
+Click **Review changes** on a pull request. A tab opens with a list of the changed files and one scrolling diff, coloured by your editor theme.
+
+| Control | What it does |
+| --- | --- |
+| **Find a file…** | Filters the file list |
+| **Unified** and **Split** | One column, or old and new side by side |
+| **Wrap** | Wraps long lines |
+| **Previous change** and **Next change** | Jumps through the diff |
+| **Viewed** | Folds a file away once you have read it. The mark is GitHub's own, so github.com shows it too, and a file changed since says so |
+
+**Comment on a line.** Choose a line, or several, in the diff and write your comment. **Add single comment** posts it at once. **Start a review** holds it, and **Add to review** collects more, so that they are sent together. Pending comments are kept if you close the tab.
+
+**Finish the review.** Click **Finish review**, write a summary, choose **Comment**, **Approve** or **Request changes**, and click **Submit review**. GitHub does not let you approve or request changes on your own pull request.
+
+**Threads.** Comments appear under their lines. **Reply** answers one, and **Resolve** folds a finished thread to one line that says who resolved it. **Unresolve** opens it again.
+
+The tab keeps the account it was opened with. If you switch accounts, it says which one it is using and offers to switch.
+
+A diff that GitHub refuses as too large shows GitHub's message and a link to the browser.
+
+[//]: # (TODO screenshot helm-panel-6-review.png: The review tab with the file list, the diff and a comment thread.)
+
+## 8. Watch workflow runs
+
+Click **Actions** on a repository's page. Each run is listed under its commit title, and the list updates by itself while a run is going. **Search workflow runs…** searches all runs, up to the newest thousand. The first search takes a moment, because it fetches them.
+
+**Open a run.** It opens in its own tab, with its jobs drawn as a graph that shows what each job waits for, and a minimap for moving around a large one.
+
+- **Click a job** to see its steps, errors and log in a pane on the right. A failed job opens at its failed step, scrolled to the first error.
+- **Click Run details** to see who started the run, its branch, commit and duration, and to download its artifacts.
+- **Re-run all jobs**, **Re-run failed jobs**, **Re-run job** and **Cancel run** are in the pane. Cancelling asks first.
+
+**Start a run by hand.** Click **Run workflow** on the run list, choose a branch or tag and a workflow, fill in what it asks for, and start it. Only workflows that allow a manual start (`workflow_dispatch`) are offered.
+
+[//]: # (TODO screenshot helm-panel-7-run.png: A workflow run tab with the job graph and a failed job's log.)
+
+## 9. Keep up with your inbox
+
+The **Inbox** card on Helm's home page shows what is waiting on you across every repository:
+
+| Tab | What it holds |
+| --- | --- |
+| **To review** | Pull requests asking for your review |
+| **Assigned** | Issues and pull requests assigned to you |
+| **Yours** | Your own open pull requests |
+| **Notifications** | Your latest GitHub notifications, and why you got each one |
+
+Each card says where the item stands, such as **Checks failing**, **Changes requested**, **Conflicts** or **Needs your review**. Click a card to open it. In **Notifications**, **Mark read** clears one and **Mark all read** clears them all.
+
+GitHub does not let a fine-grained token read notifications, so that tab needs one of the other ways of signing in.
+
+[//]: # (TODO screenshot helm-panel-8-inbox.png: The inbox with its four tabs and a few cards.)
+
+## 10. Read the code without cloning
 
 Click **Open Workspace** on the repository's page. A tab opens that shows the whole repository, read-only:
 
@@ -138,7 +203,7 @@ The header also shows whether you have a local copy of the repository open and h
 
 [//]: # (TODO screenshot helm-panel-3-workspace.png: The workspace tab on the Code page with a file open.)
 
-## 8. Clone it
+## 11. Clone it
 
 Click **Clone repository** on the repository's page. A dialog opens that says where the clone will go: **Clones into** followed by a folder named after the repository. By default that is inside the folder you have open. To put it somewhere else, click **Choose folder…** and pick a different parent folder. Then click **Clone repository** in the dialog.
 
@@ -148,7 +213,7 @@ When it finishes, the dialog says you have successfully cloned the repository an
 
 If the project has a `package.json` and no `node_modules`, Helm offers to run `npm install`.
 
-## 9. Use more than one account
+## 12. Use more than one account
 
 You can be signed in to several GitHub accounts. The account button next to **Helm** in the panel header (its tooltip is **Switch GitHub account**) lets you:
 
@@ -162,7 +227,7 @@ Commits made from the Git panel are written with a name and email you choose for
 
 Push, pull and fetch from the Git panel log in as the workspace's account, so two windows can push as two different accounts. If the workspace's account cannot push to the repository but another signed-in account can, a notification offers **Switch to …**.
 
-## 10. Create a repository
+## 13. Create a repository
 
 Click **Create Repository** in the menu and fill in the form:
 
@@ -173,7 +238,7 @@ Click **Create Repository** in the menu and fill in the form:
 
 To change an existing repository, click the settings icon (**Edit repository**) on its page. You can change its name, description, homepage, topics, and the **Issues**, **Projects**, **Wiki** and **Discussions** switches. The **Private** switch changes who can see the code. A warning appears under it as soon as you flip it, saying what saving will do, and visibility is only sent to GitHub when you actually changed it. Making a repository public exposes its code and history to everyone, and GitHub may refuse depending on your plan or organisation.
 
-## 11. Publish a folder to GitHub
+## 14. Publish a folder to GitHub
 
 A folder that is not on GitHub yet has no remote, and the Git panel shows a **Publish** button for it. Click it, and the **Publish to GitHub** dialog opens.
 

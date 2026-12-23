@@ -15,7 +15,7 @@ Helm acts as the signed-in GitHub user, within the permissions (scopes) of the t
 
 | Scope | Why Helm asks for it |
 | --- | --- |
-| `repo` | Your repositories, public and private, and changing them: creating and editing repositories, pull requests, releases, collaborators, repository invitations, and the token Helm hands to Git for push, pull and fetch |
+| `repo` | Your repositories, public and private, and changing them: creating and editing repositories, pull requests and reviews, releases, collaborators, repository invitations, starting, cancelling and re-running workflow runs, reading and marking notifications, and the token Helm hands to Git for push, pull and fetch |
 | `read:org` | The organisations you belong to, for the Organizations screen and the Owner list when creating a repository |
 | `user` | Editing your GitHub profile, and reading your verified email addresses so commits can be written with one of them |
 
@@ -25,7 +25,7 @@ When GitHub refuses a change because a scope is missing, Helm shows an **Authori
 
 | Action | Scope |
 | --- | --- |
-| Repositories, pull requests, releases, collaborators, repository invitations | `repo` |
+| Repositories, pull requests and reviews, workflow runs, notifications, releases, collaborators, repository invitations | `repo` |
 | Edit profile | `user` |
 | Organisation invitations | `write:org` |
 
