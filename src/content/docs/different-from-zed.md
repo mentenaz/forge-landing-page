@@ -111,7 +111,7 @@ Forge Super uses its own names so it can sit beside Zed.
 | Logs, Linux | `~/.local/share/zed` | `~/.local/share/forgesuper` |
 | Link scheme | `zed://` | `forgesuper://`. `zed://` links still open here |
 | Stored credentials | Under the bare address | Under `forgesuper:<address>`. Earlier entries are copied across when first read |
-| winget package | `ZedIndustries.Zed` | `Mentenaz.Forge.Super`, once its submission is accepted. See [Install](/docs/install) |
+| winget package | `ZedIndustries.Zed` | `Mentenaz.Forge.Super`. See [Install](/docs/install) |
 
 In the command palette, the names of commands that begin with `zed:` are shown as `forge:`. Only the label changes, and the command does the same thing.
 
